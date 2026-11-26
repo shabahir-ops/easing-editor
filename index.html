@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easing Editor</title>
+  <link rel="stylesheet" href="__stacki/ui.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="stacki-sdk.js"></script>
+  <script src="__stacki/ui.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3.5 19 13l-7 .8-3.2 6.6z" fill="currentColor" stroke-width="1.1"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 15.6-.9 4.8 4.9-.9L20 8l-4-4zM13.8 6.2l4 4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10" width="13" height="10.5" rx="2"/><path d="M8.5 10V7a3.5 3.5 0 1 1 7 0v3"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 4.5h11v15l-5.5-3.8-5.5 3.8z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.7a.8.8 0 0 1 1.2-.7l12 7.3a.8.8 0 0 1 0 1.4L8.7 20a.8.8 0 0 1-1.2-.7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M3 19c12 0 1-14 18-14"/><rect x="2" y="18" width="2" height="2" fill="currentColor"/><rect x="20" y="4" width="2" height="2" fill="currentColor"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M5.5 18.5 18 6m-10 0h10v10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" stroke-width="2.4"/></symbol>
+  </svg>
+
+  <div class="workspace">
+    <main id="main-pane" aria-label="Curve editor">
+      <header class="editor-heading">
+        <div class="identity">
+          <span class="curve-mark"><svg class="icon"><use href="#i-curve"/></svg></span>
+          <div><div id="group-name" class="group-name">Osmo Favorites</div><h1 id="curve-name">Osmo</h1></div>
+        </div>
+        <div class="target">
+          <div class="target-actions">
+            <code id="selection-name">No selection</code>
+            <stacki-button id="apply" disabled>Apply</stacki-button>
+          </div>
+          <span id="apply-status" role="status">Select an element in Structure to apply.</span>
+        </div>
+      </header>
+      <div id="entry-controls" hidden>
+        <stacki-dropdown id="timing-type" label="Timing type" value="transition"><option value="transition">Transition</option><option value="animation">CSS animation</option></stacki-dropdown>
+        <stacki-dropdown id="timing-entry" label="Timing entry" hidden></stacki-dropdown>
+      </div>
+
+      <section class="editor-card" aria-label="Easing geometry">
+        <div class="graph-field">
+          <div class="tools" role="toolbar" aria-label="Graph tools" aria-orientation="vertical">
+            <button id="arrow" class="tool" aria-pressed="true" aria-label="Arrow tool" title="Arrow · Move handles or scrub"><svg class="icon"><use href="#i-cursor"/></svg></button>
+            <button id="pencil" class="tool" aria-pressed="false" aria-label="Pencil tool" title="Pencil · Insert an anchor"><svg class="icon"><use href="#i-pen"/></svg></button>
+            <stacki-popover id="guide" label="Editing guide" icon="help">
+              <div class="guide-content"><h2>Editing guide</h2>
+                <p><strong>Arrow</strong> Drag a handle to shape the curve. Drag the grid to scrub time.</p>
+                <p><strong>Pencil</strong> Click a curve to split it. Drag an interior anchor or its handles. Choose a segment to edit its coordinates.</p>
+                <p><kbd>Delete</kbd> Remove the selected anchor with the graph focused.</p>
+                <p><kbd>Enter</kbd> Show the function from a coordinate field or the graph. <kbd>Esc</kbd> closes it.</p>
+                <p>Y can extend past 0 or 1. CSS linear() samples the curve at 51 evenly spaced times.</p>
+              </div>
+            </stacki-popover>
+          </div>
+          <div class="plot-wrap">
+            <svg id="plot" viewBox="-30 -30 260 260" tabindex="0" role="group" aria-label="Time and progress easing graph">
+              <g id="grid"></g><g id="tangents"></g><g id="lines"></g><g id="targets"></g><g id="vertices"></g>
+              <circle id="playhead" r="3" fill="var(--lime)" stroke="var(--paper)" stroke-width="1" hidden/>
+            </svg>
+          </div>
+          <div class="track-space" aria-label="Motion preview"><div id="track"><div id="traveler"></div></div></div>
+        </div>
+        <div class="segment-controls" hidden>
+          <stacki-dropdown id="segment" label="Selected segment"></stacki-dropdown>
+          <button id="delete-anchor" class="text-action" disabled>Delete anchor</button>
+        </div>
+        <div class="control-bar">
+          <div class="coordinate-controls">
+            <label class="number-field"><stacki-input id="x1" label="X1" value="0.625"></stacki-input><span>X1</span></label>
+            <label class="number-field"><stacki-input id="y1" label="Y1" value="0.05"></stacki-input><span>Y1</span></label>
+            <label class="number-field"><stacki-input id="x2" label="X2" value="0.00"></stacki-input><span>X2</span></label>
+            <label class="number-field"><stacki-input id="y2" label="Y2" value="1.00"></stacki-input><span>Y2</span></label>
+            <stacki-button id="reset" variant="ghost" icon="refresh">Reset</stacki-button>
+          </div>
+          <div class="play-controls">
+            <button class="play" id="play" aria-label="Play motion" title="Play"><svg class="icon"><use href="#i-play"/></svg></button>
+            <label class="duration"><span>Duration</span><span class="duration-field"><stacki-input id="duration" label="Duration in seconds" value="0.8"></stacki-input><span>s</span></span></label>
+          </div>
+        </div>
+      </section>
+
+      <stacki-tabs id="formats" label="Output format" value="linear" fill>
+        <button value="css">CSS</button><button value="gsap">GSAP CustomEase</button><button value="linear">CSS linear()</button>
+      </stacki-tabs>
+      <section class="code-panel" aria-label="Export code">
+        <div class="code-head">
+          <button id="show-function" class="format-name" aria-haspopup="dialog" aria-expanded="false" title="Open easing function"><span id="format-label">CSS linear()</span><svg class="icon"><use href="#i-open"/></svg></button>
+          <stacki-button class="copy" id="copy" variant="ghost" icon="copy">Copy</stacki-button>
+        </div>
+        <pre id="code-line" tabindex="0" aria-label="Copyable function"><code id="code"></code></pre>
+        <p id="gsap-note" hidden>Register the plugin first with <code>gsap.registerPlugin(CustomEase);</code></p>
+      </section>
+      <div id="function-space" aria-hidden="true"></div>
+
+      <section class="demo" aria-label="Motion demos">
+        <div class="demo-head">
+          <stacki-tabs id="demos" label="Motion demo" value="text">
+            <button value="text">Text</button><button value="button">Button</button><button value="modal">Modal</button><button value="slider">Slider</button><button value="faq">FAQ</button>
+          </stacki-tabs>
+          <div class="play-controls">
+            <button id="demo-play" class="play secondary" aria-label="Replay demo" title="Replay demo"><svg class="icon"><use href="#i-play"/></svg></button>
+            <label class="duration"><span>Duration</span><span class="duration-field"><stacki-input id="demo-duration" label="Demo duration in seconds" value="0.8"></stacki-input><span>s</span></span></label>
+          </div>
+        </div>
+        <div id="stage" class="stage">
+          <div class="demo-scene text-scene" data-demo="text" aria-label="Ease in. Build momentum. Slow down. Settle in.">
+            <div class="reveal"><span>Ease in.</span></div><div class="reveal"><span>Build momentum.</span></div>
+            <div class="reveal"><span>Slow down.</span></div><div class="reveal"><span>Settle in.</span></div>
+          </div>
+          <div class="demo-scene" data-demo="button" hidden>
+            <button id="flip-button" class="flip-button"><span class="flip-window"><span class="flip-strip"><span>Explore motion ↗</span><span aria-hidden="true">Explore motion ↗</span></span></span></button>
+          </div>
+          <div class="demo-scene" data-demo="modal" hidden><div class="demo-modal">
+            <div class="demo-modal-head"><svg class="icon"><use href="#i-curve"/></svg><button id="close-modal-demo" aria-label="Close demo dialog">×</button></div>
+            <b>Motion preview</b><p>Watch the dialog ease into place.</p>
+          </div></div>
+          <div class="demo-scene slider-window" data-demo="slider" hidden><div id="slides"></div></div>
+          <div class="demo-scene" data-demo="faq" hidden><div class="faq-box"><button id="faq-toggle" aria-controls="faq-answer">What is easing?<span aria-hidden="true">+</span></button>
+            <div id="faq-answer"><p>Easing describes how progress changes over time. Shape the curve to change the feel of a movement.</p></div>
+          </div></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="library" aria-label="Preset library">
+      <div class="library-actions">
+        <div class="search-locked" aria-label="Preset search locked" title="Search is locked"><stacki-search label="Search presets" placeholder="Search" inert></stacki-search><svg class="icon lock"><use href="#i-lock"/></svg></div>
+        <button class="bookmark" disabled aria-label="Bookmarks locked" title="Bookmarks are locked"><svg class="icon"><use href="#i-bookmark"/></svg><svg class="icon lock"><use href="#i-lock"/></svg></button>
+        <stacki-button id="save" icon="plus">Save</stacki-button>
+      </div>
+      <div id="preset-groups"></div>
+    </aside>
+  </div>
+
+  <aside id="function-pop" role="dialog" aria-labelledby="function-title" popover="manual">
+    <div class="pop-head"><h2 id="function-title">Easing function</h2><stacki-button id="close-function" variant="ghost" icon="close" aria-label="Close"></stacki-button></div>
+    <div id="pop-format" class="pop-format"></div>
+    <pre tabindex="0"><code id="pop-code"></code></pre>
+    <div class="pop-foot"><stacki-button id="pop-copy" icon="copy">Copy</stacki-button></div>
+  </aside>
+  <dialog id="save-dialog" aria-labelledby="save-title">
+    <h2 id="save-title">Save to My easings</h2>
+    <label class="save-label">Preset name<stacki-input id="preset-name" label="Preset name" placeholder="Name this easing"></stacki-input></label>
+    <p id="save-error" role="status"></p>
+    <div class="dialog-actions"><stacki-button id="cancel-save" variant="ghost">Cancel</stacki-button><stacki-button id="confirm-save" variant="primary">Save easing</stacki-button></div>
+  </dialog>
+  <div id="message" role="status" hidden></div>
+  <script src="curve.js"></script>
+  <script src="presets.js"></script>
+  <script src="inline-styles.js"></script>
+  <script src="graph.js"></script>
+  <script src="motion.js"></script>
+  <script src="target.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

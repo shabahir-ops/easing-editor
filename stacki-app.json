@@ -1,0 +1,10 @@
+{
+  "manifestVersion": 1,
+  "id": "easing-editor",
+  "name": "Easing Editor",
+  "description": "Shape easing curves, preview motion, and apply a timing function to a selected element.",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "window": { "mode": "popup", "width": 1040, "height": 830 }
+}
